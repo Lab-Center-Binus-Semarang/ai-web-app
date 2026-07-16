@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Endpoint Tester</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 700px;
+            margin: 40px auto;
+            padding: 20px;
+            background: #f5f7fb;
+            color: #222;
+        }
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        label { display: block; margin-top: 12px; font-weight: bold; }
+        input, select, textarea, button {
+            width: 100%;
+            padding: 10px;
+            margin-top: 6px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            box-sizing: border-box;
+        }
+        textarea { min-height: 110px; resize: vertical; }
+        button {
+            margin-top: 14px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+        button:hover { background: #1d4ed8; }
+        #status { margin-top: 12px; color: #4b5563; }
+        #output {
+            margin-top: 14px;
+            padding: 12px;
+            background: #f8fafc;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            white-space: pre-wrap;
+            min-height: 80px;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Simple AI Endpoint Tester</h2>
+        <p>Send a prompt to your OpenAI-compatible endpoint and view the reply here.</p>
+
+        <label for="endpoint">Endpoint Base URL</label>
+        <input id="endpoint" value="https://dimness-provable-animator.ngrok-free.dev/v1" />
+
+        <label for="model">Model</label>
+        <select id="model">
+            <option value="deepseek-r1">deepseek-r1</option>
+            <option value="qwen2.5">qwen2.5</option>
+            <option value="qwen3.5">qwen3.5</option>
+            <option value="liquid/lfm2.5-1.2b">lfm2.5</option>
+            <option value="minicpm5-1b-claude-opus-fable5-thinking">minicpm5</option>
+            <option value="minicpm5-1b-claude-opus-fable5-thinking">minicpm5</option>
+        </select>
+
+        <label for="prompt">Prompt</label>
+        <textarea id="prompt" placeholder="Type your prompt here..."></textarea>
+
+        <button onclick="sendPrompt()">Send</button>
+        <div id="status">Ready.</div>
+        <div id="output">Response will appear here.</div>
+    </div>
+
+    <script>
+        async function sendPrompt() {
+            const endpoint = document.getElementById('endpoint').value.trim();
+            const model = document.getElementById('model').value;
+            const prompt = document.getElementById('prompt').value.trim();
+            const status = document.getElementById('status');
+            const output = document.getElementById('output');
+
+            if (!prompt) {
+                status.textContent = 'Please enter a prompt.';
+                return;
+            }
+
+            status.textContent = 'Sending request...';
+            output.textContent = '';
+
+            try {
+                const apiUrl = window.location.protocol === 'file:'
+                    ? 'http://localhost:3000/api/chat'
+                    : '/api/chat';
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message: prompt,
+                        endpointUrl: endpoint,
+                        model: model
+                    })
+                });
+
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.error || 'Request failed');
+                }
+
+                output.textContent = data.reply || 'No response returned.';
+                status.textContent = 'Request completed.';
+            } catch (err) {
+                output.textContent = err.message;
+                status.textContent = 'Request failed.';
+            }
+        }
+    </script>
+</body>
+</html>
